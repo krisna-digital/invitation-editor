@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import Fields from './Fields.jsx';
+import MediaField, { MediaGrid } from '../MediaPicker.jsx';
+import { Button, Dialog } from '../ui';
+import { move, setIn } from '@/utils/object.js';
+import { ANIMATIONS, GALLERY_LAYOUTS, ORNAMENT_ANIMATIONS, buttonEl, imageEl, ornament, textEl, uid } from '@/shared/config.js';
+import { ORNAMENTS } from '@/shared/ornaments.js';
+
+const TEXT_STYLE = [['font', 'Font', 'font'], ['sizeMin', 'Ukuran ponsel', 'num', [8, 120]], ['sizeMax', 'Ukuran desktop', 'num', [8, 180]], ['weight', 'Ketebalan', 'select', [300, 400, 500, 600, 700]], ['lineHeight', 'Tinggi baris', 'num', [0.8, 3, 0.05]], ['letterSpacing', 'Jarak huruf', 'num', [-3, 20, 0.5]], ['align', 'Rata', 'select', [['', 'Ikuti section'], ['left', 'Kiri'], ['center', 'Tengah'], ['right', 'Kanan']]], ['transform', 'Huruf', 'select', [['none', 'Normal'], ['uppercase', 'KAPITAL'], ['lowercase', 'kecil'], ['capitalize', 'Awal Kapital']]], ['color', 'Warna', 'color'], ['opacity', 'Opacity', 'num', [0, 1, 0.05]], ['marginTop', 'Jarak atas', 'num', [-100, 200]], ['offsetX', 'Geser X', 'num', [-100, 100]], ['offsetY', 'Geser Y', 'num', [-100, 100]], ['shadow', 'Bayangan', 'check']];
+const IMG_STYLE = [['width', 'Lebar %', 'num', [10, 100]], ['aspect', 'Rasio', 'select', ['1/1', '4/5', '3/4', '4/3', '16/9']], ['radius', 'Sudut', 'num', [0, 400]], ['opacity', 'Opacity', 'num', [0, 1, 0.05]], ['marginTop', 'Jarak atas', 'num', [-100, 200]]];
+const STYLE = [['bgType', 'Jenis latar', 'select', [['none', 'Ikuti tema'], ['color', 'Warna'], ['gradient', 'Gradient'], ['image', 'Gambar']]], ['bg', 'Warna latar', 'color'], ['gradientFrom', 'Gradient awal', 'color'], ['gradientTo', 'Gradient akhir', 'color'], ['gradientAngle', 'Sudut gradient', 'num', [0, 360]], ['opacity', 'Opacity latar', 'num', [0, 1, 0.05]], ['bgImage', 'Gambar latar', 'media', 'background'], ['overlayColor', 'Overlay', 'color'], ['overlayOpacity', 'Opacity overlay', 'num', [0, 1, 0.05]], ['textColor', 'Warna teks', 'color'], ['headingColor', 'Warna judul', 'color'], ['ornamentColor', 'Warna ornamen', 'color'], ['borderColor', 'Warna border', 'color'], ['borderWidth', 'Tebal border', 'num', [0, 20]], ['paddingY', 'Padding vertikal', 'num', [0, 240]], ['gap', 'Jarak elemen', 'num', [0, 80]], ['minHeight', 'Tinggi min (% layar)', 'num', [0, 100]], ['align', 'Perataan', 'select', [['left', 'Kiri'], ['center', 'Tengah'], ['right', 'Kanan']]], ['vAlign', 'Posisi vertikal', 'select', [['top', 'Atas'], ['center', 'Tengah'], ['bottom', 'Bawah']]], ['parallax', 'Parallax', 'check']];
+const ANIM = [['type', 'Efek muncul', 'select', ANIMATIONS], ['duration', 'Durasi (dtk)', 'num', [0.2, 3, 0.1]], ['delay', 'Jeda (dtk)', 'num', [0, 3, 0.1]], ['stagger', 'Stagger (dtk)', 'num', [0, 1, 0.02]]];
+const ORN = [['x', 'Posisi X (0-100)', 'num', [-20, 120]], ['y', 'Posisi Y (0-100)', 'num', [-20, 120]], ['size', 'Ukuran', 'num', [20, 600]], ['rotation', 'Rotasi', 'num', [-360, 360]], ['opacity', 'Opacity', 'num', [0, 1, 0.05]], ['layer', 'Layer', 'select', [['back', 'Belakang teks'], ['front', 'Depan teks']]], ['animation', 'Animasi', 'select', ORNAMENT_ANIMATIONS], ['color', 'Warna', 'color']];
+const EVENT = [['title', 'Nama acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venue', 'Tempat'], ['address', 'Alamat', 'area']];
+const DATA = {
+  countdown: [['target', 'Waktu target', 'datetime'], ['doneText', 'Teks setelah selesai']],
+  location: [['venue', 'Nama tempat'], ['address', 'Alamat', 'area'], ['mapUrl', 'Link Google Maps', 'url'], ['embedUrl', 'URL embed peta (google.com/maps/embed…)', 'url'], ['buttonText', 'Teks tombol']],
+  video: [['src', 'Video', 'media', 'video'], ['poster', 'Poster', 'media', 'image'], ['autoplay', 'Autoplay (tanpa suara)', 'check'], ['loop', 'Ulangi', 'check'], ['muted', 'Bisu', 'check']],
+  rsvp: [['nameLabel', 'Label nama'], ['attendLabel', 'Label kehadiran'], ['yes', 'Pilihan hadir'], ['no', 'Pilihan tidak'], ['countLabel', 'Label jumlah'], ['messageLabel', 'Label ucapan'], ['submit', 'Teks tombol'], ['thanks', 'Pesan terima kasih'], ['maxGuests', 'Maks tamu', 'num', [1, 20]]],
+  gallery: [['layout', 'Layout', 'select', GALLERY_LAYOUTS], ['videoSrc', 'Video dalam galeri', 'media', 'video'], ['videoPoster', 'Poster video', 'media', 'image']],
+};
+
+function Item({ title, open, onToggle, onUp, onDown, onRemove, children }) {
+  return <div className="rounded-xl border border-stone-200">
+    <div className="flex items-center gap-1 pl-3">
+      <button type="button" className="min-h-11 min-w-0 flex-1 truncate text-left text-sm font-medium" onClick={onToggle} aria-expanded={open}>{title}</button>
+      <Button size="icon" variant="ghost" onClick={onUp} aria-label="Naikkan"><ArrowUp size={15} /></Button>
+      <Button size="icon" variant="ghost" onClick={onDown} aria-label="Turunkan"><ArrowDown size={15} /></Button>
+      <Button size="icon" variant="danger" onClick={onRemove} aria-label="Hapus"><Trash2 size={15} /></Button>
+    </div>{open && <div className="grid gap-3 border-t border-stone-200 p-3">{children}</div>}
+  </div>;
+}
+
+export default function SectionPanel({ section, update, scope, elementId }) {
+  const [tab, setTab] = useState('isi');
+  const [open, setOpen] = useState(elementId);
+  const [picker, setPicker] = useState(null);
+  useEffect(() => { if (elementId) { setTab('isi'); setOpen(elementId); } }, [elementId]);
+  const put = (path, v) => update((s) => setIn(s, path, v), `${section.id}.${path.join('.')}`);
+  const list = (path, fn) => update((s) => setIn(s, path, fn(path.reduce((o, k) => o[k], s))));
+  const items = (path, arr, title, body) => arr.map((x, i) => (
+    <Item key={x.id ?? i} title={title(x, i)} open={open === (x.id ?? i)} onToggle={() => setOpen(open === (x.id ?? i) ? null : (x.id ?? i))}
+      onUp={() => list(path, (a) => move(a, i, -1))} onDown={() => list(path, (a) => move(a, i, 1))} onRemove={() => list(path, (a) => a.filter((_, j) => j !== i))}>{body(x, i)}</Item>));
+  const fields = (spec, value, path) => <Fields spec={spec} value={value} scope={scope} onChange={(k, v) => put([...path, k], v)} />;
+  const d = section.data;
+  const addEl = (el) => { list(['elements'], (a) => [...a, el]); setOpen(el.id); };
+  const addOrn = (o) => { const n = ornament({ x: 50, y: 10, ...o }); list(['ornaments'], (a) => [...a, n]); setOpen(n.id); setPicker(null); };
+  return (
+    <div className="grid gap-3">
+      <Fields spec={[['name', 'Nama section']]} value={section} onChange={(_, v) => put(['name'], v)} />
+      <div className="grid grid-cols-4 gap-1" role="tablist">{[['isi', 'Isi'], ['gaya', 'Gaya'], ['anim', 'Animasi'], ['orn', 'Ornamen']].map(([k, l]) => <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? 'default' : 'outline'} onClick={() => setTab(k)} className="!px-1">{l}</Button>)}</div>
+      {tab === 'gaya' && fields(STYLE, section.style, ['style'])}
+      {tab === 'anim' && fields(ANIM, section.animation, ['animation'])}
+      {tab === 'isi' && <>
+        {items(['elements'], section.elements, (e) => e.type === 'text' ? e.content || '(teks kosong)' : e.type === 'image' ? 'Gambar' : `Tombol: ${e.label}`, (e, i) => <>
+          {e.type === 'text' && <>{fields([['content', 'Teks ({tamu} = nama penerima)', 'area'], ['role', 'Peran', 'select', [['heading', 'Judul'], ['body', 'Isi']]]], e, ['elements', i])}{fields(TEXT_STYLE, e.style, ['elements', i, 'style'])}</>}
+          {e.type === 'image' && <>{fields([['src', 'Gambar', 'media', 'image'], ['alt', 'Deskripsi gambar']], e, ['elements', i])}{fields(IMG_STYLE, e.style, ['elements', i, 'style'])}</>}
+          {e.type === 'button' && <>{fields([['label', 'Teks tombol'], ['url', 'Tujuan (https://, tel:, mailto:, #id-section)', 'url']], e, ['elements', i])}{fields([['variant', 'Gaya', 'select', [['solid', 'Penuh'], ['outline', 'Garis']]], ['marginTop', 'Jarak atas', 'num']], e.style, ['elements', i, 'style'])}</>}
+        </>)}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => addEl(textEl('Teks baru'))}><Plus size={14} />Teks</Button>
+          <Button size="sm" variant="outline" onClick={() => addEl(imageEl())}><Plus size={14} />Gambar</Button>
+          <Button size="sm" variant="outline" onClick={() => addEl(buttonEl())}><Plus size={14} />Tombol</Button>
+        </div>
+        {DATA[section.type] && <><h4 className="mt-2 text-sm font-semibold">Pengaturan khusus</h4>{fields(DATA[section.type], d, ['data'])}</>}
+        {section.type === 'countdown' && <Fields spec={[0, 1, 2, 3].map((i) => [i, `Label ${i + 1}`])} value={d.labels} onChange={(k, v) => put(['data', 'labels', Number(k)], v)} />}
+        {section.type === 'event' && <>
+          {items(['data', 'items'], d.items, (x) => x.title, (x, i) => fields(EVENT, x, ['data', 'items', i]))}
+          <Button size="sm" variant="outline" onClick={() => list(['data', 'items'], (a) => [...a, { id: uid('ev'), title: 'Acara baru', date: '', time: '', venue: '', address: '' }])}><Plus size={14} />Acara</Button></>}
+        {section.type === 'gallery' && <>
+          <h4 className="text-sm font-semibold">Foto ({d.images.length})</h4>
+          {items(['data', 'images'], d.images, (x, i) => <span className="flex items-center gap-2">{x.src && <img src={x.src} alt="" className="h-8 w-8 rounded object-cover" />}Foto {i + 1}</span>, (x, i) => fields([['src', 'Foto', 'media', 'image'], ['alt', 'Keterangan']], x, ['data', 'images', i]))}
+          <Button size="sm" variant="outline" onClick={() => setPicker('photo')}><Plus size={14} />Tambah foto</Button></>}
+      </>}
+      {tab === 'orn' && <>
+        {items(['ornaments'], section.ornaments, (o) => o.src ? 'Ornamen unggahan' : ORNAMENTS[o.builtin]?.name, (o, i) => <>
+          <MediaField label="Ganti dengan file sendiri" kind="ornament" scope={scope} value={o.src} onChange={(v) => put(['ornaments', i, 'src'], v)} />
+          {!o.src && fields([['builtin', 'Bawaan', 'select', Object.entries(ORNAMENTS).map(([k, v]) => [k, v.name])]], o, ['ornaments', i])}
+          {fields(ORN, o, ['ornaments', i])}</>)}
+        <Button size="sm" variant="outline" onClick={() => setPicker('ornament')}><Plus size={14} />Tambah ornamen</Button>
+        <p className="text-xs text-stone-500">Ornamen berlaku per section. Gandakan section untuk membawa ornamennya.</p>
+      </>}
+      <Dialog open={picker === 'photo'} onClose={() => setPicker(null)} title="Tambah foto" wide>
+        <p className="mb-2 text-sm">Tekan Pakai pada tiap foto. Foto di galeri: {d.images?.length}</p>
+        <MediaGrid kind="image" scope={scope} onPick={(src) => list(['data', 'images'], (a) => [...a, { id: uid('ph'), src, alt: '' }])} />
+      </Dialog>
+      <Dialog open={picker === 'ornament'} onClose={() => setPicker(null)} title="Pustaka ornamen" wide>
+        <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4">{Object.entries(ORNAMENTS).map(([k, v]) => <button type="button" key={k} onClick={() => addOrn({ builtin: k })} className="rounded-xl border border-stone-200 p-3 text-xs text-stone-700"><span className="mx-auto mb-1 block h-16 w-16" dangerouslySetInnerHTML={{ __html: v.svg }} />{v.name}</button>)}</div>
+        <MediaGrid kind="ornament" scope={scope} onPick={(src) => addOrn({ src })} />
+      </Dialog>
+    </div>
+  );
+}
