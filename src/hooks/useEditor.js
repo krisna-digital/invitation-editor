@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { saveConfig } from '@/services/data.js';
+import { saveConfig, latestRevision } from '@/services/data.js';
 import { validateConfig } from '@/shared/config.js';
+
+const DEBOUNCE = 2000;
 
 function history(h, a) {
   if (a.type === 'set') {
@@ -14,41 +16,52 @@ function history(h, a) {
   return h;
 }
 
-/** Undo/redo + autosave berdebounce. Hanya satu permintaan simpan berjalan pada satu waktu. */
+/** Undo/redo + auto-save 2 detik setelah edit berhenti. Satu permintaan simpan berjalan pada satu waktu. */
 export function useEditor(target, id, initial) {
   const [h, dispatch] = useReducer(history, { past: [], now: initial.config, future: [] });
   const [status, setStatus] = useState({ state: 'saved' });
   const latest = useRef(h.now); latest.current = h.now;
-  const saved = useRef(initial.config), revision = useRef(initial.revision), running = useRef(null), conflict = useRef(false);
+  const saved = useRef(initial.config), revision = useRef(initial.revision);
+  const running = useRef(null), queued = useRef(false);
+
+  const send = useCallback(async (config) => {
+    const errors = validateConfig(config);
+    if (errors.length) throw new Error(errors[0]);
+    setStatus({ state: 'saving' });
+    try {
+      revision.current = (await saveConfig(target, id, config, revision.current)).revision;
+    } catch (e) {
+      // Revisi bisa berubah (tab lain / migrasi). Ambil revisi terbaru lalu simpan ulang,
+      // jangan mengunci editor permanen dengan error konflik.
+      if (e.status !== 409) throw e;
+      revision.current = await latestRevision(target, id);
+      revision.current = (await saveConfig(target, id, config, revision.current)).revision;
+    }
+    saved.current = config;
+  }, [target, id]);
 
   const save = useCallback(() => {
-    if (running.current) return running.current;
+    if (running.current) { queued.current = true; return running.current; }
     running.current = (async () => {
       try {
-        while (saved.current !== latest.current) {
-          if (conflict.current) throw new Error('Data sudah diubah di tempat lain. Muat ulang halaman.');
-          const config = latest.current;
-          const errors = validateConfig(config);
-          if (errors.length) throw new Error(errors[0]);
-          setStatus({ state: 'saving' });
-          revision.current = (await saveConfig(target, id, config, revision.current)).revision;
-          saved.current = config;
-        }
+        do {
+          queued.current = false;
+          while (saved.current !== latest.current) await send(latest.current);
+        } while (queued.current && saved.current !== latest.current);
         setStatus({ state: 'saved' });
         return true;
       } catch (e) {
-        if (e.status === 409) conflict.current = true;
         setStatus({ state: 'error', message: e.message });
         return false;
       } finally { running.current = null; }
     })();
     return running.current;
-  }, [target, id]);
+  }, [send]);
 
   useEffect(() => {
     if (h.now === saved.current) return;
     setStatus((s) => (s.state === 'saving' ? s : { state: 'dirty' }));
-    const t = setTimeout(save, 1500);
+    const t = setTimeout(save, DEBOUNCE);
     return () => clearTimeout(t);
   }, [h.now, save]);
   useEffect(() => {
