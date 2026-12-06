@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from 'lucide-react';
 import Fields from './Fields.jsx';
 import MediaField, { MediaGrid } from '../MediaPicker.jsx';
 import { Button, Dialog } from '../ui';
@@ -12,12 +12,22 @@ const IMG_STYLE = [['width', 'Lebar %', 'num', [10, 100]], ['aspect', 'Rasio', '
 const STYLE = [['bgType', 'Jenis latar', 'select', [['none', 'Ikuti tema'], ['color', 'Warna'], ['gradient', 'Gradient'], ['image', 'Gambar']]], ['bg', 'Warna latar', 'color'], ['gradientFrom', 'Gradient awal', 'color'], ['gradientTo', 'Gradient akhir', 'color'], ['gradientAngle', 'Sudut gradient', 'num', [0, 360]], ['opacity', 'Opacity latar', 'num', [0, 1, 0.05]], ['bgImage', 'Gambar latar', 'media', 'background'], ['overlayColor', 'Overlay', 'color'], ['overlayOpacity', 'Opacity overlay', 'num', [0, 1, 0.05]], ['textColor', 'Warna teks', 'color'], ['headingColor', 'Warna judul', 'color'], ['ornamentColor', 'Warna ornamen', 'color'], ['borderColor', 'Warna border', 'color'], ['borderWidth', 'Tebal border', 'num', [0, 20]], ['paddingY', 'Padding vertikal', 'num', [0, 240]], ['gap', 'Jarak elemen', 'num', [0, 80]], ['minHeight', 'Tinggi min (% layar)', 'num', [0, 100]], ['align', 'Perataan', 'select', [['left', 'Kiri'], ['center', 'Tengah'], ['right', 'Kanan']]], ['vAlign', 'Posisi vertikal', 'select', [['top', 'Atas'], ['center', 'Tengah'], ['bottom', 'Bawah']]], ['parallax', 'Parallax', 'check']];
 const ANIM = [['type', 'Efek muncul', 'select', ANIMATIONS], ['duration', 'Durasi (dtk)', 'num', [0.2, 3, 0.1]], ['delay', 'Jeda (dtk)', 'num', [0, 3, 0.1]], ['stagger', 'Stagger (dtk)', 'num', [0, 1, 0.02]]];
 const ORN = [['x', 'Posisi X (0-100)', 'num', [-20, 120]], ['y', 'Posisi Y (0-100)', 'num', [-20, 120]], ['size', 'Ukuran', 'num', [20, 600]], ['rotation', 'Rotasi', 'num', [-360, 360]], ['opacity', 'Opacity', 'num', [0, 1, 0.05]], ['layer', 'Layer', 'select', [['back', 'Belakang teks'], ['front', 'Depan teks']]], ['animation', 'Animasi', 'select', ORNAMENT_ANIMATIONS], ['color', 'Warna', 'color']];
+const ACCOUNT = [['bank', 'Bank'], ['number', 'Nomor rekening'], ['name', 'Atas nama']];
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const el = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.appendChild(el); el.select();
+    const ok = document.execCommand('copy'); el.remove(); return ok;
+  }
+}
 const EVENT = [['title', 'Nama acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venue', 'Tempat'], ['address', 'Alamat', 'area']];
 const DATA = {
   countdown: [['target', 'Waktu target', 'datetime'], ['doneText', 'Teks setelah selesai']],
   location: [['venue', 'Nama tempat'], ['address', 'Alamat', 'area'], ['mapUrl', 'Link Google Maps', 'url'], ['embedUrl', 'URL embed peta (google.com/maps/embed…)', 'url'], ['buttonText', 'Teks tombol']],
   video: [['src', 'Video', 'media', 'video'], ['poster', 'Poster', 'media', 'image'], ['autoplay', 'Autoplay (tanpa suara)', 'check'], ['loop', 'Ulangi', 'check'], ['muted', 'Bisu', 'check']],
-  rsvp: [['nameLabel', 'Label nama'], ['attendLabel', 'Label kehadiran'], ['yes', 'Pilihan hadir'], ['no', 'Pilihan tidak'], ['countLabel', 'Label jumlah'], ['messageLabel', 'Label ucapan'], ['submit', 'Teks tombol'], ['thanks', 'Pesan terima kasih'], ['maxGuests', 'Maks tamu', 'num', [1, 20]]],
+  rsvp: [['nameLabel', 'Label nama'], ['attendLabel', 'Label kehadiran'], ['yes', 'Pilihan hadir'], ['no', 'Pilihan tidak'], ['maybe', 'Pilihan ragu (kosongkan untuk menyembunyikan)'], ['countLabel', 'Label jumlah'], ['messageLabel', 'Label ucapan'], ['submit', 'Teks tombol'], ['thanks', 'Pesan terima kasih'], ['maxGuests', 'Maks tamu', 'num', [1, 20]]],
+  gift: [['copyLabel', 'Teks tombol salin'], ['copiedLabel', 'Teks setelah disalin']],
   gallery: [['layout', 'Layout', 'select', GALLERY_LAYOUTS], ['videoSrc', 'Video dalam galeri', 'media', 'video'], ['videoPoster', 'Poster video', 'media', 'image']],
 };
 
@@ -36,6 +46,7 @@ export default function SectionPanel({ section, update, scope, elementId }) {
   const [tab, setTab] = useState('isi');
   const [open, setOpen] = useState(elementId);
   const [picker, setPicker] = useState(null);
+  const [copied, setCopied] = useState(null);
   useEffect(() => { if (elementId) { setTab('isi'); setOpen(elementId); } }, [elementId]);
   const put = (path, v) => update((s) => setIn(s, path, v), `${section.id}.${path.join('.')}`);
   const list = (path, fn) => update((s) => setIn(s, path, fn(path.reduce((o, k) => o[k], s))));
@@ -68,6 +79,18 @@ export default function SectionPanel({ section, update, scope, elementId }) {
         {section.type === 'event' && <>
           {items(['data', 'items'], d.items, (x) => x.title, (x, i) => fields(EVENT, x, ['data', 'items', i]))}
           <Button size="sm" variant="outline" onClick={() => list(['data', 'items'], (a) => [...a, { id: uid('ev'), title: 'Acara baru', date: '', time: '', venue: '', address: '' }])}><Plus size={14} />Acara</Button></>}
+        {section.type === 'gift' && <>
+          <p className="text-xs text-stone-500">Isi nomor rekening di bawah. Tombol Salin menyalin nomor ke clipboard.</p>
+          {items(['data', 'accounts'], d.accounts, (x) => `${x.bank || 'Bank'} · ${x.number || 'nomor belum diisi'}`, (x, i) => <>
+            {fields(ACCOUNT, x, ['data', 'accounts', i])}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" disabled={!x.number} onClick={async () => {
+                if (await copyText(x.number)) { setCopied(x.id); setTimeout(() => setCopied(null), 2000); }
+              }}><Copy size={14} />{copied === x.id ? 'Tersalin' : 'Salin nomor rekening'}</Button>
+              {x.number && <code className="break-all text-xs text-stone-600">{x.number}</code>}
+            </div>
+          </>)}
+          <Button size="sm" variant="outline" onClick={() => list(['data', 'accounts'], (a) => [...a, { id: uid('ac'), bank: '', number: '', name: '' }])}><Plus size={14} />Rekening</Button></>}
         {section.type === 'gallery' && <>
           <h4 className="text-sm font-semibold">Foto ({d.images.length})</h4>
           {items(['data', 'images'], d.images, (x, i) => <span className="flex items-center gap-2">{x.src && <img src={x.src} alt="" className="h-8 w-8 rounded object-cover" />}Foto {i + 1}</span>, (x, i) => fields([['src', 'Foto', 'media', 'image'], ['alt', 'Keterangan']], x, ['data', 'images', i]))}
