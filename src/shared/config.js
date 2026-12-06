@@ -1,4 +1,4 @@
-ac// KONTRAK DATA: konfigurasi undangan v1. Sumber asli: invitation-backend/shared.
+// KONTRAK DATA: konfigurasi undangan v1. Sumber asli: invitation-backend/shared.
 // Salin ke repo lain dengan scripts/sync-shared.mjs (jangan edit salinannya).
 export const CONFIG_VERSION = 1;
 export const SECTION_TYPES = {
