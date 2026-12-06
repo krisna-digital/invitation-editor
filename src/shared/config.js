@@ -1,10 +1,10 @@
-// KONTRAK DATA: konfigurasi undangan v1. Sumber asli: invitation-backend/shared.
+ac// KONTRAK DATA: konfigurasi undangan v1. Sumber asli: invitation-backend/shared.
 // Salin ke repo lain dengan scripts/sync-shared.mjs (jangan edit salinannya).
 export const CONFIG_VERSION = 1;
 export const SECTION_TYPES = {
   hero: 'Sampul Utama', text: 'Teks', couple: 'Pasangan / Profil', event: 'Acara',
   countdown: 'Hitung Mundur', location: 'Lokasi', gallery: 'Galeri', video: 'Video',
-  rsvp: 'RSVP', closing: 'Penutup',
+  rsvp: 'RSVP', gift: 'Wedding Gift', closing: 'Penutup',
 };
 export const ANIMATIONS = ['none','fade','fade-up','fade-down','slide-left','slide-right','scale','blur','mask'];
 export const GALLERY_LAYOUTS = ['slider','grid','masonry','fullscreen','carousel'];
@@ -68,7 +68,10 @@ export function newSection(type) {
       s.elements = [heading('Video')]; s.data = { src: '', poster: '', autoplay: false, loop: false, muted: false }; break;
     case 'rsvp':
       s.elements = [heading('Konfirmasi Kehadiran')];
-      s.data = { nameLabel: 'Nama', attendLabel: 'Kehadiran', yes: 'Hadir', no: 'Tidak hadir', countLabel: 'Jumlah tamu', messageLabel: 'Ucapan', submit: 'Kirim', thanks: 'Terima kasih atas konfirmasinya.', maxGuests: 5 }; break;
+      s.data = { nameLabel: 'Nama', attendLabel: 'Kehadiran', yes: 'Hadir', no: 'Tidak hadir', maybe: 'Masih ragu', countLabel: 'Jumlah tamu', messageLabel: 'Ucapan', submit: 'Kirim', thanks: 'Terima kasih atas konfirmasinya.', maxGuests: 5 }; break;
+    case 'gift':
+      s.elements = [heading('Wedding Gift'), textEl('Doa restu Anda merupakan karunia yang sangat berarti. Apabila berkenan memberikan tanda kasih, dapat melalui:')];
+      s.data = { copyLabel: 'Salin No Rekening', copiedLabel: 'Tersalin', accounts: [{ id: uid('ac'), bank: 'BCA', number: '1234567890', name: 'a.n. Nama Pemilik' }] }; break;
     case 'closing':
       s.elements = [textEl('Merupakan kehormatan bagi kami atas kehadiran Anda.'), heading('Andi & Sinta', 36, 60)]; break;
   }
@@ -114,6 +117,7 @@ export function validateConfig(c) {
     else if (s.elements.some((x) => !isObj(x) || !['text','image','button'].includes(x.type) || !isObj(x.style))) e.push(`${at}: elemen tidak valid`);
     if (s.type === 'gallery' && (!Array.isArray(s.data?.images) || !GALLERY_LAYOUTS.includes(s.data.layout))) e.push(`${at}: data galeri tidak valid`);
     if (s.type === 'event' && !Array.isArray(s.data?.items)) e.push(`${at}: daftar acara tidak valid`);
+    if (s.type === 'gift' && !(Array.isArray(s.data?.accounts) && s.data.accounts.every((a) => isObj(a) && typeof a.number === 'string'))) e.push(`${at}: data rekening tidak valid`);
     if (s.type === 'countdown' && !Array.isArray(s.data?.labels)) e.push(`${at}: label hitung mundur tidak valid`);
   });
   (function walk(v, path) {
