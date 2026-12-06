@@ -52,3 +52,11 @@ export const tokens = {
   revoke: (tokenId) => invoke('revoke-access-token', { tokenId }),
 };
 export const saveConfig = (target, id, config, revision) => invoke('admin-update-invitation', { target, id, config, revision });
+
+/** Revisi terbaru di server, dipakai saat auto-save kena konflik revisi. */
+export const latestRevision = async (target, id) => {
+  const table = target === 'template' ? 'invitation_templates' : 'invitation_contents';
+  const key = target === 'template' ? 'id' : 'invitation_id';
+  const row = await q(t(table).select('revision').eq(key, id).single());
+  return Number(row.revision);
+};
