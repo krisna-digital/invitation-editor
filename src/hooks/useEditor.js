@@ -42,8 +42,19 @@ export function useEditor(target, id, initial) {
 
   const save = useCallback(() => {
     if (running.current) { queued.current = true; return running.current; }
+    const started = Date.now();
+    let watchdog;
     running.current = (async () => {
       try {
+        // Kalau request menggantung, lepas kunci agar tombol Simpan tidak mati permanen.
+        watchdog = setInterval(() => {
+          if (running.current && Date.now() - started > 12000) {
+            clearInterval(watchdog);
+            running.current = null;
+            queued.current = true;
+            setStatus({ state: 'error', message: 'Simpan terlalu lama. Mencoba lagi otomatis…' });
+          }
+        }, 1000);
         do {
           queued.current = false;
           while (saved.current !== latest.current) await send(latest.current);
@@ -53,7 +64,7 @@ export function useEditor(target, id, initial) {
       } catch (e) {
         setStatus({ state: 'error', message: e.message });
         return false;
-      } finally { running.current = null; }
+      } finally { clearInterval(watchdog); running.current = null; }
     })();
     return running.current;
   }, [send]);
