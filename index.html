@@ -6,6 +6,22 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%237a5c34'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='serif'>K</text></svg>" />
     <title>Editor | Krisna Digital</title>
+    <script>
+      (function () {
+        var V = '__BUILD_ID__';
+        if (V.charAt(0) === '_') return;
+        var base = location.pathname.replace(/[^/]*$/, '');
+        fetch(base + 'version.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.v && j.v !== V) {
+              var p = new URLSearchParams(location.search);
+              p.set('update', String(Date.now()));
+              location.replace(base + 'index.html?' + p.toString() + location.hash);
+            }
+          }).catch(function () {});
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
