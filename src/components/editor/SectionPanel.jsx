@@ -48,7 +48,13 @@ export default function SectionPanel({ section, update, scope, elementId }) {
   const [picker, setPicker] = useState(null);
   const [copied, setCopied] = useState(null);
   useEffect(() => { if (elementId) { setTab('isi'); setOpen(elementId); } }, [elementId]);
-  const put = (path, v) => update((s) => setIn(s, path, v), `${section.id}.${path.join('.')}`);
+  const put = (path, v) => update((s) => {
+    let next = setIn(s, path, v);
+    // Memilih gambar/warna latar otomatis mengaktifkan jenis latarnya.
+    if (path[0] === 'style' && path[1] === 'bgImage' && v) next = { ...next, style: { ...next.style, bgType: 'image' } };
+    if (path[0] === 'style' && path[1] === 'bg' && v && s.style.bgType !== 'image') next = { ...next, style: { ...next.style, bgType: 'color' } };
+    return next;
+  }, `${section.id}.${path.join('.')}`);
   const list = (path, fn) => update((s) => setIn(s, path, fn(path.reduce((o, k) => o[k], s))));
   const items = (path, arr, title, body) => arr.map((x, i) => (
     <Item key={x.id ?? i} title={title(x, i)} open={open === (x.id ?? i)} onToggle={() => setOpen(open === (x.id ?? i) ? null : (x.id ?? i))}
