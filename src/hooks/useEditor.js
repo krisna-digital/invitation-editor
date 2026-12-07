@@ -64,6 +64,12 @@ export function useEditor(target, id, initial) {
     const t = setTimeout(save, DEBOUNCE);
     return () => clearTimeout(t);
   }, [h.now, save]);
+  // Pengaman: timer debounce bisa terbatalkan berkali-kali (mis. saat dialog media
+  // membuka/menutup atau galeri berubah). Pastikan draft tetap tersimpan.
+  useEffect(() => {
+    const id = setInterval(() => { if (saved.current !== latest.current) save(); }, DEBOUNCE);
+    return () => clearInterval(id);
+  }, [save]);
   useEffect(() => {
     const warn = (e) => { if (saved.current !== latest.current) e.preventDefault(); };
     window.addEventListener('beforeunload', warn);
