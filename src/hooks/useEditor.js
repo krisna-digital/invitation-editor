@@ -44,7 +44,11 @@ export function useEditor(target, id, initial) {
     if (running.current) { queued.current = true; return running.current; }
     const started = Date.now();
     let watchdog;
-    running.current = (async () => {
+    // `.then` menjadwalkan badan ke microtask, sehingga `running.current` sudah
+    // terisi sebelum finally menghapusnya. Tanpa ini, simpan yang selesai
+    // sinkron (mis. klik Simpan saat tidak ada perubahan) meninggalkan
+    // promise lama dan membuat semua simpan berikutnya diam.
+    running.current = Promise.resolve().then(async () => {
       try {
         // Kalau request menggantung, lepas kunci agar tombol Simpan tidak mati permanen.
         watchdog = setInterval(() => {
@@ -65,7 +69,7 @@ export function useEditor(target, id, initial) {
         setStatus({ state: 'error', message: e.message });
         return false;
       } finally { clearInterval(watchdog); running.current = null; }
-    })();
+    });
     return running.current;
   }, [send]);
 
