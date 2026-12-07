@@ -18,6 +18,10 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_VIEWER_URL: ${{ vars.VITE_VIEWER_URL }}
           VITE_EDITOR_ORIGIN: ${{ vars.VITE_EDITOR_ORIGIN }}
+      - name: Version
+        run: |
+          echo "{\"v\":\"${{ github.run_id }}-${{ github.run_attempt }}\"}" > dist/version.json
+          sed -i "s/__BUILD_ID__/${{ github.run_id }}-${{ github.run_attempt }}/g" dist/index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:
