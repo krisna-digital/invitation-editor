@@ -24,11 +24,12 @@ async function copyText(text) {
 const EVENT = [['title', 'Nama acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venue', 'Tempat'], ['address', 'Alamat', 'area']];
 const DATA = {
   countdown: [['target', 'Waktu target', 'datetime'], ['doneText', 'Teks setelah selesai']],
-  location: [['venue', 'Nama tempat'], ['address', 'Alamat', 'area'], ['mapUrl', 'Link Google Maps', 'url'], ['embedUrl', 'URL embed peta (google.com/maps/embed…)', 'url'], ['buttonText', 'Teks tombol']],
+  location: [['icon', 'Ikon acara', 'media', 'image'], ['title', 'Judul acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venueLabel', 'Label tempat'], ['venue', 'Nama tempat'], ['address', 'Alamat', 'area'], ['mapUrl', 'Link Google Maps', 'url'], ['embedUrl', 'URL embed peta (google.com/maps/embed…)', 'url'], ['buttonText', 'Teks tombol'], ['note1', 'Paragraf ajakan', 'area'], ['note2', 'Paragraf terima kasih', 'area'], ['familiesLabel', 'Label keluarga'], ['families', 'Nama keluarga', 'area']],
   video: [['src', 'Video', 'media', 'video'], ['poster', 'Poster', 'media', 'image'], ['autoplay', 'Autoplay (tanpa suara)', 'check'], ['loop', 'Ulangi', 'check'], ['muted', 'Bisu', 'check']],
-  rsvp: [['nameLabel', 'Label nama'], ['attendLabel', 'Label kehadiran'], ['yes', 'Pilihan hadir'], ['no', 'Pilihan tidak'], ['maybe', 'Pilihan ragu (kosongkan untuk menyembunyikan)'], ['countLabel', 'Label jumlah'], ['messageLabel', 'Label ucapan'], ['submit', 'Teks tombol'], ['thanks', 'Pesan terima kasih'], ['maxGuests', 'Maks tamu', 'num', [1, 20]]],
+  rsvp: [['nameLabel', 'Label nama'], ['attendLabel', 'Label kehadiran'], ['attendStyle', 'Gaya kehadiran', 'select', [['select', 'Dropdown'], ['radio', 'Radio']]], ['yes', 'Pilihan hadir'], ['no', 'Pilihan tidak'], ['maybe', 'Pilihan ragu (kosongkan untuk menyembunyikan)'], ['showGuests', 'Tampilkan jumlah tamu', 'check'], ['countLabel', 'Label jumlah'], ['messageLabel', 'Label ucapan'], ['submit', 'Teks tombol'], ['thanks', 'Pesan terima kasih'], ['maxGuests', 'Maks tamu', 'num', [1, 20]], ['wishesTitle', 'Judul daftar ucapan']],
   gift: [['copyLabel', 'Teks tombol salin'], ['copiedLabel', 'Teks setelah disalin']],
-  gallery: [['layout', 'Layout', 'select', GALLERY_LAYOUTS], ['videoSrc', 'Video dalam galeri', 'media', 'video'], ['videoPoster', 'Poster video', 'media', 'image']],
+  gallery: [['layout', 'Layout', 'select', GALLERY_LAYOUTS], ['autoplay', 'Putar otomatis', 'check'], ['autoplaySpeed', 'Jeda otomatis (ms)', 'num', [500, 10000]], ['center', 'Mode tengah', 'check'], ['videoSrc', 'Video dalam galeri', 'media', 'video'], ['videoPoster', 'Poster video', 'media', 'image']],
+  quote: [['image', 'Gambar kutipan', 'media', 'image'], ['quote', 'Kutipan', 'area'], ['source', 'Sumber kutipan'], ['translation', 'Terjemahan', 'area']],
 };
 
 function Item({ title, open, onToggle, onUp, onDown, onRemove, children }) {
@@ -81,6 +82,19 @@ export default function SectionPanel({ section, update, scope, elementId }) {
           <Button size="sm" variant="outline" onClick={() => addEl(buttonEl())}><Plus size={14} />Tombol</Button>
         </div>
         {DATA[section.type] && <><h4 className="mt-2 text-sm font-semibold">Pengaturan khusus</h4>{fields(DATA[section.type], d, ['data'])}</>}
+        {section.type === 'hero' && <>
+          <h4 className="mt-2 text-sm font-semibold">Sampul preset</h4>
+          {fields([['bgImage2', 'Gambar latar kedua (slide)', 'media', 'background']], d, ['data'])}
+          <p className="text-xs text-stone-500">Gambar latar pertama diatur di tab Gaya. Dua gambar akan berganti otomatis setelah undangan dibuka.</p>
+        </>}
+        {section.type === 'couple' && <>
+          {[['groom', 'Mempelai pria'], ['bride', 'Mempelai wanita']].map(([key, label]) => (
+            <div key={key} className="grid gap-2 rounded-xl border border-stone-200 p-3">
+              <h4 className="text-sm font-semibold">{label}</h4>
+              {fields([['photo', 'Foto', 'media', 'image'], ['nickname', 'Nama panggilan'], ['name', 'Nama lengkap'], ['detail', 'Keterangan', 'area'], ['parents', 'Orang tua (pisahkan dengan baris baru)', 'area'], ['address', 'Alamat', 'area']], d[key] || {}, ['data', key])}
+            </div>
+          ))}
+        </>}
         {section.type === 'countdown' && <Fields spec={[0, 1, 2, 3].map((i) => [i, `Label ${i + 1}`])} value={d.labels} onChange={(k, v) => put(['data', 'labels', Number(k)], v)} />}
         {section.type === 'event' && <>
           {items(['data', 'items'], d.items, (x) => x.title, (x, i) => fields(EVENT, x, ['data', 'items', i]))}
