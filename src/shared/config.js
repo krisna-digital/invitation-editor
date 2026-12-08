@@ -2,14 +2,14 @@
 // Salin ke repo lain dengan scripts/sync-shared.mjs (jangan edit salinannya).
 export const CONFIG_VERSION = 1;
 export const SECTION_TYPES = {
-  hero: 'Sampul Utama', text: 'Teks', couple: 'Pasangan / Profil', event: 'Acara',
+  hero: 'Sampul Utama', text: 'Teks', quote: 'Kutipan', couple: 'Pasangan / Profil', event: 'Acara',
   countdown: 'Hitung Mundur', location: 'Lokasi', gallery: 'Galeri', video: 'Video',
   rsvp: 'RSVP', gift: 'Wedding Gift', closing: 'Penutup',
 };
 export const ANIMATIONS = ['none','fade','fade-up','fade-down','slide-left','slide-right','scale','blur','mask'];
 export const GALLERY_LAYOUTS = ['slider','grid','masonry','fullscreen','carousel'];
 export const ORNAMENT_ANIMATIONS = ['none','float','sway','spin','pulse'];
-export const FONTS = ['Playfair Display','Cormorant Garamond','DM Sans','Poppins','Montserrat','Great Vibes','Lora','Inter'];
+export const FONTS = ['Playfair Display','Cormorant Garamond','DM Sans','Poppins','Montserrat','Great Vibes','Lora','Inter','Cardo','Work Sans','Didact Gothic','Gilda Display'];
 export const EVENT_TYPES = ['pernikahan','ulang-tahun','engagement','anniversary','keluarga','formal','lainnya'];
 export const PALETTES = [
   { name: 'Gading Emas', primary: '#7a5c34', accent: '#b8955a', background: '#f8f4ec', text: '#2f2a24' },
@@ -51,8 +51,11 @@ export function newSection(type) {
       s.elements = [eyebrow('Undangan Pernikahan'), heading('Andi & Sinta', 46, 88), textEl('Sabtu, 12 Juni 2027')]; break;
     case 'text':
       s.elements = [heading('Dengan penuh sukacita'), textEl('Kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu.')]; break;
+    case 'quote':
+      s.data = { image: '', quote: 'Kutipan bermakna untuk hari bahagia.', source: '', translation: '' }; break;
     case 'couple':
-      s.elements = [imageEl(), heading('Andi Pratama', 30, 44), textEl('Putra dari Bapak ... & Ibu ...'), heading('&', 36, 56), imageEl(), heading('Sinta Lestari', 30, 44), textEl('Putri dari Bapak ... & Ibu ...')]; break;
+      s.elements = [imageEl(), heading('Andi Pratama', 30, 44), textEl('Putra dari Bapak ... & Ibu ...'), heading('&', 36, 56), imageEl(), heading('Sinta Lestari', 30, 44), textEl('Putri dari Bapak ... & Ibu ...')];
+      s.data = { groom: { photo: '', nickname: 'Andi', name: 'Andi Pratama', detail: 'Putra dari pasangan', parents: 'Bapak ...\n&\nIbu ...', address: '' }, bride: { photo: '', nickname: 'Sinta', name: 'Sinta Lestari', detail: 'Putri dari pasangan', parents: 'Bapak ...\n&\nIbu ...', address: '' } }; break;
     case 'event':
       s.elements = [heading('Rangkaian Acara')];
       s.data = { items: [{ id: uid('ev'), title: 'Akad / Pemberkatan', date: 'Sabtu, 12 Juni 2027', time: '09.00 WITA', venue: 'Nama Tempat', address: 'Alamat lengkap' }] }; break;
@@ -61,14 +64,15 @@ export function newSection(type) {
       s.data = { target: '2027-06-12T09:00:00+08:00', labels: ['Hari','Jam','Menit','Detik'], doneText: 'Acara telah berlangsung' }; break;
     case 'location':
       s.elements = [heading('Lokasi Acara')];
-      s.data = { venue: 'Nama Tempat', address: 'Alamat lengkap', mapUrl: '', embedUrl: '', buttonText: 'Buka Peta' }; break;
+      s.data = { venue: 'Nama Tempat', address: 'Alamat lengkap', mapUrl: '', embedUrl: '', buttonText: 'Buka Peta',
+        icon: '', title: '', date: '', time: '', venueLabel: 'Bertempat di', note1: '', note2: '', familiesLabel: 'Kami yang berbahagia', families: '' }; break;
     case 'gallery':
-      s.elements = [heading('Galeri')]; s.data = { layout: 'slider', images: [], videoSrc: '', videoPoster: '' }; break;
+      s.elements = [heading('Galeri')]; s.data = { layout: 'slider', images: [], videoSrc: '', videoPoster: '', autoplay: false, autoplaySpeed: 1800, center: false }; break;
     case 'video':
       s.elements = [heading('Video')]; s.data = { src: '', poster: '', autoplay: false, loop: false, muted: false }; break;
     case 'rsvp':
       s.elements = [heading('Konfirmasi Kehadiran')];
-      s.data = { nameLabel: 'Nama', attendLabel: 'Kehadiran', yes: 'Hadir', no: 'Tidak hadir', maybe: 'Masih ragu', countLabel: 'Jumlah tamu', messageLabel: 'Ucapan', submit: 'Kirim', thanks: 'Terima kasih atas konfirmasinya.', maxGuests: 5 }; break;
+      s.data = { nameLabel: 'Nama', attendLabel: 'Kehadiran', yes: 'Hadir', no: 'Tidak hadir', maybe: 'Masih ragu', countLabel: 'Jumlah tamu', messageLabel: 'Ucapan', submit: 'Kirim', thanks: 'Terima kasih atas konfirmasinya.', maxGuests: 5, attendStyle: 'select', showGuests: true, wishesTitle: 'Ucapan tamu' }; break;
     case 'gift':
       s.elements = [heading('Wedding Gift'), textEl('Doa restu Anda merupakan karunia yang sangat berarti. Apabila berkenan memberikan tanda kasih, dapat melalui:')];
       s.data = { copyLabel: 'Salin No Rekening', copiedLabel: 'Tersalin', accounts: [{ id: uid('ac'), bank: 'BCA', number: '1234567890', name: 'a.n. Nama Pemilik' }] }; break;
@@ -85,7 +89,7 @@ export function defaultConfig() {
     ornament({ builtin: 'floral-corner', x: 100, y: 100, size: 160, rotation: 180 })];
   return {
     version: CONFIG_VERSION,
-    theme: { primary: p.primary, accent: p.accent, background: p.background, text: p.text, headingFont: 'Cormorant Garamond', bodyFont: 'DM Sans' },
+    theme: { preset: '', primary: p.primary, accent: p.accent, background: p.background, text: p.text, headingFont: 'Cormorant Garamond', bodyFont: 'DM Sans' },
     opening: { enabled: true, eyebrow: 'The Wedding of', title: 'Andi & Sinta', guestLabel: 'Kepada Yth.', guestFallback: 'Tamu Undangan', buttonText: 'Buka Undangan', bgImage: '' },
     music: { src: '', autoplay: true, loop: true, volume: 0.6, showButton: true, position: 'right' },
     settings: { smoothScroll: true, nav: true },
@@ -94,7 +98,7 @@ export function defaultConfig() {
 }
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
-const URL_KEYS = new Set(['src','bgImage','poster','videoSrc','videoPoster','url','mapUrl','embedUrl']);
+const URL_KEYS = new Set(['src','bgImage','bgImage2','image','photo','icon','poster','videoSrc','videoPoster','audio','video','url','mapUrl','embedUrl']);
 export const isSafeUrl = (v) => v === '' || /^(https?:\/\/|mailto:|tel:|#)/i.test(v);
 const COLOR_KEYS = /^(primary|accent|background|text|bg|gradientFrom|gradientTo|overlayColor|textColor|headingColor|ornamentColor|borderColor|color)$/;
 
