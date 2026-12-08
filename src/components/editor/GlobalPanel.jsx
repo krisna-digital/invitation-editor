@@ -9,7 +9,7 @@ export default function GlobalPanel({ config, set, scope }) {
       <div className="flex flex-wrap gap-2">{PALETTES.map(({ name, ...p }) => (
         <button key={name} type="button" title={name} aria-label={`Palet ${name}`} onClick={() => set((c) => ({ ...c, theme: { ...c.theme, ...p } }))} className="flex h-11 overflow-hidden rounded-lg border border-stone-300">
           {Object.values(p).map((x, i) => <span key={i} className="w-4" style={{ background: x }} />)}</button>))}</div>
-      {group('theme', [['primary', 'Utama', 'color'], ['accent', 'Aksen', 'color'], ['background', 'Latar', 'color'], ['text', 'Teks', 'color'], ['headingFont', 'Font judul', 'select', FONTS], ['bodyFont', 'Font isi', 'select', FONTS]])}
+      {group('theme', [['preset', 'Preset tampilan', 'select', [['', 'Standar'], ['udb2', 'Pawiwahan Bali (Tema 2)']]], ['primary', 'Utama', 'color'], ['accent', 'Aksen', 'color'], ['background', 'Latar', 'color'], ['text', 'Teks', 'color'], ['headingFont', 'Font judul', 'select', FONTS], ['bodyFont', 'Font isi', 'select', FONTS]])}
       <h3 className="font-semibold">Halaman Pembuka</h3>
       {group('opening', [['enabled', 'Aktifkan', 'check'], ['eyebrow', 'Teks atas'], ['title', 'Judul'], ['guestLabel', 'Label penerima'], ['guestFallback', 'Nama jika kosong'], ['buttonText', 'Teks tombol'], ['bgImage', 'Gambar latar', 'media', 'background']])}
       <h3 className="font-semibold">Musik</h3>
