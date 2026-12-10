@@ -65,7 +65,7 @@ export function newSection(type) {
     case 'location':
       s.elements = [heading('Lokasi Acara')];
       s.data = { venue: 'Nama Tempat', address: 'Alamat lengkap', mapUrl: '', embedUrl: '', buttonText: 'Buka Peta',
-        icon: '', title: '', date: '', time: '', venueLabel: 'Bertempat di', note1: '', note2: '', familiesLabel: 'Kami yang berbahagia', families: '' }; break;
+        icon: '', title: '', date: '', time: '', venueLabel: 'Bertempat di', note1: '', note2: '', familiesLabel: 'Kami yang berbahagia', families: '', bgImage: '', events: [] }; break;
     case 'gallery':
       s.elements = [heading('Galeri')]; s.data = { layout: 'slider', images: [], videoSrc: '', videoPoster: '', autoplay: false, autoplaySpeed: 1800, center: false }; break;
     case 'video':
