@@ -23,6 +23,13 @@ async function copyText(text) {
 }
 const EVENT = [['title', 'Nama acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venue', 'Tempat'], ['address', 'Alamat', 'area']];
 const EXTRA_EVENT = [['title', 'Judul acara'], ['person', 'Nama orang']];
+const TANPAFOTO_LOCATION = [
+  ['day', 'Hari'], ['date', 'Tanggal'], ['timeLabel', 'Label waktu'], ['time', 'Waktu'],
+  ['venueLabel', 'Label tempat'], ['venue', 'Alamat / tempat', 'area'],
+  ['mapUrl', 'Link Google Maps', 'url'], ['buttonText', 'Teks tombol peta'],
+  ['note1', 'Paragraf ajakan', 'area'], ['note2', 'Paragraf terima kasih', 'area'],
+  ['shanti', 'Salam penutup'], ['familiesLabel', 'Label keluarga'], ['families', 'Nama keluarga', 'area'],
+];
 const DATA = {
   countdown: [['target', 'Waktu target', 'datetime'], ['doneText', 'Teks setelah selesai']],
   location: [['icon', 'Ikon acara', 'media', 'image'], ['title', 'Judul acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venueLabel', 'Label tempat'], ['venue', 'Nama tempat'], ['address', 'Alamat', 'area'], ['mapUrl', 'Link Google Maps', 'url'], ['embedUrl', 'URL embed peta (google.com/maps/embed…)', 'url'], ['buttonText', 'Teks tombol'], ['note1', 'Paragraf ajakan', 'area'], ['note2', 'Paragraf terima kasih', 'area'], ['familiesLabel', 'Label keluarga'], ['families', 'Nama keluarga', 'area']],
@@ -64,8 +71,9 @@ export default function SectionPanel({ section, update, scope, elementId, preset
   const fields = (spec, value, path) => <Fields spec={spec} value={value} scope={scope} onChange={(k, v) => put([...path, k], v)} />;
   const d = section.data;
   const udb2 = preset === 'udb2';
-  const dataSpec = section.type === 'location' && udb2
-    ? [...DATA.location, ['bgImage', 'Foto latar acara (pawiwahan)', 'media', 'background']]
+  const tanpafoto = preset === 'tanpafoto';
+  const dataSpec = section.type === 'location'
+    ? (tanpafoto ? TANPAFOTO_LOCATION : udb2 ? [...DATA.location, ['bgImage', 'Foto latar acara (pawiwahan)', 'media', 'background']] : DATA[section.type])
     : DATA[section.type];
   const extraEvents = Array.isArray(d.events) ? d.events : [];
   const extraEventsBlock = <>
@@ -95,7 +103,8 @@ export default function SectionPanel({ section, update, scope, elementId, preset
         </div>
         {dataSpec && <><h4 className="mt-2 text-sm font-semibold">Pengaturan khusus</h4>{fields(dataSpec, d, ['data'])}</>}
         {udb2 && section.type === 'location' && extraEventsBlock}
-        {section.type === 'hero' && <>
+        {tanpafoto && section.type === 'location' && extraEventsBlock}
+        {section.type === 'hero' && !tanpafoto && <>
           <h4 className="mt-2 text-sm font-semibold">Sampul preset</h4>
           {fields([['bgImage2', 'Gambar latar kedua (slide)', 'media', 'background']], d, ['data'])}
           <p className="text-xs text-stone-500">Gambar latar pertama diatur di tab Gaya. Dua gambar akan berganti otomatis setelah undangan dibuka.</p>
