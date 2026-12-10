@@ -48,7 +48,7 @@ function Workspace({ target, record, reload }) {
   });
   const left = <SectionList sections={ed.config.sections} set={ed.set} selected={sel.section} onSelect={pick} />;
   const right = section
-    ? <SectionPanel key={section.id} section={section} scope={scope} elementId={sel.element} update={(fn, key) => ed.set((c) => ({ ...c, sections: c.sections.map((s) => s.id === section.id ? fn(s) : s) }), key)} />
+    ? <SectionPanel key={section.id} section={section} scope={scope} elementId={sel.element} preset={record.content.config?.theme?.preset || ''} update={(fn, key) => ed.set((c) => ({ ...c, sections: c.sections.map((s) => s.id === section.id ? fn(s) : s) }), key)} />
     : <GlobalPanel config={ed.config} set={ed.set} scope={scope} />;
   const preview = <Preview config={ed.config} device={device} selectedId={sel.section} scrollKey={sel.scroll} live={play.live} nonce={play.nonce}
     onSelect={(s, e) => { setSel((p) => ({ section: s, element: e, scroll: p.scroll })); if (!wide) setDrawer('panel'); }} />;
