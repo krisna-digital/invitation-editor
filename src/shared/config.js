@@ -9,7 +9,7 @@ export const SECTION_TYPES = {
 export const ANIMATIONS = ['none','fade','fade-up','fade-down','slide-left','slide-right','scale','blur','mask'];
 export const GALLERY_LAYOUTS = ['slider','grid','masonry','fullscreen','carousel'];
 export const ORNAMENT_ANIMATIONS = ['none','float','sway','spin','pulse'];
-export const FONTS = ['Playfair Display','Cormorant Garamond','DM Sans','Poppins','Montserrat','Great Vibes','Lora','Inter','Cardo','Work Sans','Didact Gothic','Gilda Display'];
+export const FONTS = ['Playfair Display','Cormorant Garamond','DM Sans','Poppins','Montserrat','Great Vibes','Lora','Inter','Cardo','Work Sans','Didact Gothic','Gilda Display','Alice'];
 export const EVENT_TYPES = ['pernikahan','ulang-tahun','engagement','anniversary','keluarga','formal','lainnya'];
 export const PALETTES = [
   { name: 'Gading Emas', primary: '#7a5c34', accent: '#b8955a', background: '#f8f4ec', text: '#2f2a24' },
