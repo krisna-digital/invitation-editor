@@ -21,7 +21,7 @@ function Detail({ d, reload }) {
   const restore = (v) => confirm(`Salin versi ${v.version} ke draft? Versi terbit tidak berubah sampai Anda publish.`) && act.run(async () => { await saveConfig('invitation', inv.id, v.config, one(inv.invitation_contents).revision); await reload(); });
   const csv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
-    const body = [['Nama', 'Hadir', 'Jumlah', 'Ucapan', 'Waktu'], ...d.rsvps.map((r) => [r.name, r.attending ? 'Ya' : 'Tidak', r.guests, r.message, r.created_at])].map((r) => r.map(esc).join(',')).join('\r\n');
+    const body = [['Nama', 'Hadir', 'Jumlah', 'Ucapan', 'Waktu'], ...d.rsvps.map((r) => [r.name, r.response === 'hadir' ? 'Hadir' : r.response === 'ragu' ? 'Ragu' : 'Tidak hadir', r.guests, r.message, r.created_at])].map((r) => r.map(esc).join(',')).join('\r\n');
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['﻿' + body], { type: 'text/csv' })), download: `rsvp-${inv.slug}.csv` });
     a.click(); URL.revokeObjectURL(a.href);
   };
@@ -43,9 +43,9 @@ function Detail({ d, reload }) {
       {d.tokens.map((t) => { const active = !t.revoked_at && Date.parse(t.expires_at) > Date.now(); return <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span>…{t.token_hint} {t.label}<br /><span className="text-xs text-stone-500">sampai {date(t.expires_at)} · dipakai {date(t.last_used_at)}</span></span>
         {active ? <Button size="sm" variant="danger" onClick={() => confirm('Cabut token ini?') && then(() => tokens.revoke(t.id))}>Cabut</Button> : <Badge tone="red">{t.revoked_at ? 'dicabut' : 'kedaluwarsa'}</Badge>}</div>; })}</Card>
     <Card className="grid gap-2"><div className="flex items-center justify-between"><h2 className="font-semibold">RSVP ({d.rsvps.length})</h2>{d.rsvps.length > 0 && <Button size="sm" variant="outline" onClick={csv}>Unduh CSV</Button>}</div>
-      <p className="text-xs text-stone-500">Hadir: {d.rsvps.filter((r) => r.attending).reduce((n, r) => n + r.guests, 0)} orang. RSVP aktif bila section RSVP terlihat saat publish.</p>
+      <p className="text-xs text-stone-500">Hadir: {d.rsvps.filter((r) => r.response === 'hadir').reduce((n, r) => n + r.guests, 0)} orang. RSVP aktif bila section RSVP terlihat saat publish.</p>
       {d.rsvps.length === 0 && <Empty>Belum ada respons.</Empty>}
-      {d.rsvps.map((r) => <div key={r.id} className="flex items-start justify-between gap-2 border-t pt-2 text-sm"><div className="min-w-0"><b>{r.name}</b> · {r.attending ? `hadir (${r.guests})` : 'tidak hadir'}<p className="break-words text-stone-600">{r.message}</p></div><Button size="sm" variant="danger" onClick={() => confirm('Hapus respons?') && then(() => invitations.removeRsvp(r.id))}>Hapus</Button></div>)}</Card>
+      {d.rsvps.map((r) => <div key={r.id} className="flex items-start justify-between gap-2 border-t pt-2 text-sm"><div className="min-w-0"><b>{r.name}</b> · {r.response === 'hadir' ? `hadir (${r.guests})` : r.response === 'ragu' ? 'masih ragu' : 'tidak hadir'}<p className="break-words text-stone-600">{r.message}</p></div><Button size="sm" variant="danger" onClick={() => confirm('Hapus respons?') && then(() => invitations.removeRsvp(r.id))}>Hapus</Button></div>)}</Card>
     <Card className="grid gap-2"><h2 className="font-semibold">Riwayat publikasi</h2>{d.versions.length === 0 && <Empty>Belum pernah dipublikasikan.</Empty>}
       {d.versions.map((v) => <div key={v.id} className="flex items-center justify-between gap-2 border-t pt-2 text-sm"><span>Versi {v.version} · {date(v.created_at)}</span><Button size="sm" variant="outline" onClick={() => restore(v)}>Pulihkan ke draft</Button></div>)}</Card>
     <Button variant="danger" onClick={() => confirm('Hapus undangan beserta seluruh aset, token, dan RSVP?') && act.run(async () => { await invitations.remove(inv.id); nav('/invitations'); })}>Hapus undangan</Button>
