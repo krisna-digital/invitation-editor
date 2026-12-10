@@ -58,7 +58,7 @@ export function newSection(type) {
       s.data = { groom: { photo: '', nickname: 'Andi', name: 'Andi Pratama', detail: 'Putra dari pasangan', parents: 'Bapak ...\n&\nIbu ...', address: '' }, bride: { photo: '', nickname: 'Sinta', name: 'Sinta Lestari', detail: 'Putri dari pasangan', parents: 'Bapak ...\n&\nIbu ...', address: '' } }; break;
     case 'event':
       s.elements = [heading('Rangkaian Acara')];
-      s.data = { items: [{ id: uid('ev'), title: 'Akad / Pemberkatan', date: 'Sabtu, 12 Juni 2027', time: '09.00 WITA', venue: 'Nama Tempat', address: 'Alamat lengkap' }] }; break;
+      s.data = { items: [{ id: uid('ev'), title: 'Akad / Pemberkatan', date: 'Sabtu, 12 Juni 2027', time: '09.00 WITA', venue: 'Nama Tempat', address: 'Alamat lengkap' }], events: [] }; break;
     case 'countdown':
       s.elements = [eyebrow('Menuju hari bahagia')];
       s.data = { target: '2027-06-12T09:00:00+08:00', labels: ['Hari','Jam','Menit','Detik'], doneText: 'Acara telah berlangsung' }; break;
