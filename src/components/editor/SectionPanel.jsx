@@ -22,6 +22,7 @@ async function copyText(text) {
   }
 }
 const EVENT = [['title', 'Nama acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venue', 'Tempat'], ['address', 'Alamat', 'area']];
+const EXTRA_EVENT = [['icon', 'Ikon acara', 'media', 'image'], ['title', 'Nama acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venueLabel', 'Label tempat'], ['venue', 'Nama tempat'], ['mapUrl', 'Link Google Maps', 'url'], ['buttonText', 'Teks tombol']];
 const DATA = {
   countdown: [['target', 'Waktu target', 'datetime'], ['doneText', 'Teks setelah selesai']],
   location: [['icon', 'Ikon acara', 'media', 'image'], ['title', 'Judul acara'], ['date', 'Tanggal'], ['time', 'Waktu'], ['venueLabel', 'Label tempat'], ['venue', 'Nama tempat'], ['address', 'Alamat', 'area'], ['mapUrl', 'Link Google Maps', 'url'], ['embedUrl', 'URL embed peta (google.com/maps/embed…)', 'url'], ['buttonText', 'Teks tombol'], ['note1', 'Paragraf ajakan', 'area'], ['note2', 'Paragraf terima kasih', 'area'], ['familiesLabel', 'Label keluarga'], ['families', 'Nama keluarga', 'area']],
@@ -43,7 +44,7 @@ function Item({ title, open, onToggle, onUp, onDown, onRemove, children }) {
   </div>;
 }
 
-export default function SectionPanel({ section, update, scope, elementId }) {
+export default function SectionPanel({ section, update, scope, elementId, preset }) {
   const [tab, setTab] = useState('isi');
   const [open, setOpen] = useState(elementId);
   const [picker, setPicker] = useState(null);
@@ -62,6 +63,11 @@ export default function SectionPanel({ section, update, scope, elementId }) {
       onUp={() => list(path, (a) => move(a, i, -1))} onDown={() => list(path, (a) => move(a, i, 1))} onRemove={() => list(path, (a) => a.filter((_, j) => j !== i))}>{body(x, i)}</Item>));
   const fields = (spec, value, path) => <Fields spec={spec} value={value} scope={scope} onChange={(k, v) => put([...path, k], v)} />;
   const d = section.data;
+  const udb2 = preset === 'udb2';
+  const dataSpec = section.type === 'location' && udb2
+    ? [...DATA.location, ['bgImage', 'Foto latar acara (pawiwahan)', 'media', 'background']]
+    : DATA[section.type];
+  const extraEvents = Array.isArray(d.events) ? d.events : [];
   const addEl = (el) => { list(['elements'], (a) => [...a, el]); setOpen(el.id); };
   const addOrn = (o) => { const n = ornament({ x: 50, y: 10, ...o }); list(['ornaments'], (a) => [...a, n]); setOpen(n.id); setPicker(null); };
   return (
@@ -81,7 +87,13 @@ export default function SectionPanel({ section, update, scope, elementId }) {
           <Button size="sm" variant="outline" onClick={() => addEl(imageEl())}><Plus size={14} />Gambar</Button>
           <Button size="sm" variant="outline" onClick={() => addEl(buttonEl())}><Plus size={14} />Tombol</Button>
         </div>
-        {DATA[section.type] && <><h4 className="mt-2 text-sm font-semibold">Pengaturan khusus</h4>{fields(DATA[section.type], d, ['data'])}</>}
+        {dataSpec && <><h4 className="mt-2 text-sm font-semibold">Pengaturan khusus</h4>{fields(dataSpec, d, ['data'])}</>}
+        {udb2 && section.type === 'location' && <>
+          <h4 className="mt-2 text-sm font-semibold">Acara tambahan</h4>
+          <p className="text-xs text-stone-500">Tampil sebagai kartu di bawah Pawiwahan, sebelum teks ajakan. Contoh: Mepandes, Ngaben, resepsi keluarga.</p>
+          {items(['data', 'events'], extraEvents, (x) => x.title || 'Acara tambahan', (x, i) => fields(EXTRA_EVENT, x, ['data', 'events', i]))}
+          <Button size="sm" variant="outline" onClick={() => list(['data', 'events'], (a) => [...(Array.isArray(a) ? a : []), { id: uid('ev'), icon: '', title: 'Acara baru', date: '', time: '', venueLabel: 'Bertempat di', venue: '', mapUrl: '', buttonText: 'Buka Peta' }])}><Plus size={14} />Tambah acara</Button>
+        </>}
         {section.type === 'hero' && <>
           <h4 className="mt-2 text-sm font-semibold">Sampul preset</h4>
           {fields([['bgImage2', 'Gambar latar kedua (slide)', 'media', 'background']], d, ['data'])}
